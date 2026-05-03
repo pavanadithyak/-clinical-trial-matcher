@@ -2,6 +2,7 @@ import os
 import asyncio
 from dotenv import load_dotenv
 from fastmcp import FastMCP, Context
+from fastmcp.settings import Settings
 
 from sharp import get_sharp_context
 from tools.fhir import get_patient_conditions, get_patient_demographics
@@ -27,7 +28,8 @@ FIXTURE_PATIENT = {
     },
 }
 
-mcp = FastMCP("clinical-trial-matcher")
+settings = Settings(sse_path="/sse")
+mcp = FastMCP("clinical-trial-matcher", settings=settings)
 
 
 @mcp.tool()
