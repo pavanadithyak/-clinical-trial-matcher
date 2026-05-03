@@ -31,6 +31,28 @@ FIXTURE_PATIENT = {
 settings = Settings(sse_path="/sse")
 mcp = FastMCP("clinical-trial-matcher", settings=settings)
 
+# Add PromptOpinion FHIR context extension support
+# This modifies the initialize response to include the ai.promptopinion/fhir-context extension
+# ServerCapabilities has extra="allow", so we can add arbitrary fields like "extensions"
+original_create = mcp._mcp_server.create_initialization_options
+
+def custom_create_initialization_options(*args, **kwargs):
+    options = original_create(*args, **kwargs)
+    # Add the extensions field to capabilities
+    if not hasattr(options.capabilities, 'extensions'):
+        setattr(options.capabilities, 'extensions', {})
+    options.capabilities.extensions = {
+        "ai.promptopinion/fhir-context": {
+            "scopes": [
+                {"name": "patient/Patient.rs", "required": True},
+                {"name": "patient/Condition.rs"}
+            ]
+        }
+    }
+    return options
+
+mcp._mcp_server.create_initialization_options = custom_create_initialization_options
+
 
 @mcp.tool()
 async def match_trials_for_patient(ctx: Context, patient_id: str = "") -> dict:
